@@ -125,7 +125,7 @@ onBeforeUnmount(() => clearInterval(timer))
         <span class="account-name">{{ canEdit ? 'Planner/Admin' : 'User · View-only' }}</span>
         <form method="post" action="/logout">
           <input type="hidden" name="token" :value="settings.token">
-          <button class="plain-button" type="submit">Sign out</button>
+          <button class="sign-out-button" type="submit">Sign out</button>
         </form>
       </div>
     </header>

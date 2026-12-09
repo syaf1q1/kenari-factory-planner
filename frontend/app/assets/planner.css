@@ -20,10 +20,12 @@ h3 { font-size: 14px; margin-bottom: 6px }
 .app-header nav { display: flex; flex-wrap: wrap; gap: 4px }
 .nav-link { padding: 7px 11px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--muted); font-weight: 600; white-space: nowrap }
 .nav-link:hover, .nav-link.active { color: var(--accent); background: var(--accent-soft); border-color: #c4dacf }
-.account { display: flex; align-items: center; gap: 9px; flex-wrap: wrap }
+.account { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap }
 .account form { margin: 0 }
-.account-name, .plain-button { color: var(--muted); font-size: 12px }
-.plain-button { background: transparent; border: 0; padding: 0; text-decoration: underline }
+.account-name, .sign-out-button { font-size: 12px; font-weight: 650; white-space: nowrap }
+.account-name { padding: 4px 9px; border-radius: 20px; background: var(--accent-soft); color: var(--accent) }
+.sign-out-button { min-height: 36px; padding: 6px 11px; border: 1px solid var(--input-line); border-radius: 7px; background: var(--panel); color: var(--ink) }
+.sign-out-button:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent) }
 .stage { min-width: 0 }
 .connection { display: inline-flex; align-items: center; gap: 7px; color: var(--green); background: var(--green-soft); font-size: 12px; font-weight: 650; padding: 4px 9px; border-radius: 20px; white-space: nowrap }
 .connection i { width: 7px; height: 7px; border-radius: 50%; background: currentColor }
