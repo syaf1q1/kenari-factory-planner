@@ -31,7 +31,7 @@ A planner that, every day and whenever a new message arrives, reads the factory 
 
 | Problem | How the planner solves it |
 | --- | --- |
-| News arrives as free text, sometimes vague | A **language model** turns each message into a structured fact (station, days, supplier, ECN) with the quote it came from. A **rule parser** reads the same message. Facts are used automatically only when both agree and the IDs and dates check out. Vague or disputed facts are flagged for the planner to review. |
+| News arrives as free text, sometimes vague | A **language model** turns each message into a structured fact (station, days, supplier, ECN) with the quote it came from. A **rule parser** reads the same message. Both steps run as a **LangGraph** workflow, and the model is called through **LangChain**. Facts are used automatically only when both agree and the IDs and dates check out. Vague or disputed facts are flagged for the planner to review. |
 | Hostile messages try to take control | Messages with instruction-like wording are **never sent to the model** and are held for review. The model can only return facts: it has no tools, so it can't submit plans or call the factory. |
 | Purchase orders show the wrong arrival date | The planner applies announced supplier delays to work out the **real arrival date** and shows "Day 9 (was 6)" on the Materials screen. |
 | Stations break down; orders flow through several stations | **Code schedules each order station by station** along its routing, keeps changeovers low and feeds downstream stations. Overtime is bought **only when it costs less than the late penalty** it avoids. |
@@ -71,7 +71,7 @@ This starts the simulator on port 8090 and the planner at **http://127.0.0.1:809
 | Folder or file | What it holds |
 | --- | --- |
 | `run_planner.py`, `Start Planner.cmd` | One command that starts the simulator and the planner together |
-| `backend/` | The planner itself (Python and Flask): web server, sign-in and access checks (`planner_app.py`), daily draft, validation and approval (`planner_service.py`), production and purchasing rules (`planner_rules.py`), AI message reading and guardrails (`planner_inbox.py`), the versioned AI prompt, the sign-in page and its styles |
+| `backend/` | The planner itself (Python and Flask): web server, sign-in and access checks (`planner_app.py`), daily draft, validation and approval (`planner_service.py`), production and purchasing rules (`planner_rules.py`), AI message reading as a LangGraph workflow (`planner_graph.py`) with LangChain model calls and guardrails (`planner_inbox.py`), the versioned AI prompt, the sign-in page and its styles |
 | `frontend/` | Nuxt planner screens: Production, Materials, Changes and inbox, Results |
 | `simulator/` | The instructor's simulator (`app/`), practice scenarios, 60-day history data, baseline client and Docker files |
 | `evaluation/` | `evaluate.py`: compares the planner with the baseline client on each scenario (cost, on-time share, parsing accuracy, replan time, tokens) |

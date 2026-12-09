@@ -131,7 +131,8 @@ python -B evaluation/evaluate.py --model --scenario 'C:\path\to\instructor-scena
 | File | What to look for |
 | --- | --- |
 | `backend/planner_rules.py` | `production()` walks each order through its route. `replenishment()` compares demand with stock and expected receipts. |
-| `backend/planner_inbox.py` | `rule_fact()` is the offline parser. `Inbox.ask()` batches messages and checks model responses. |
+| `backend/planner_graph.py` | The LangGraph workflow for messages: `screen` → `rules` → `model` → `cross_check`. |
+| `backend/planner_inbox.py` | `rule_fact()` is the offline parser. `Inbox.ask()` calls the model through a LangChain prompt and chat model and checks its answer. |
 | `backend/planner_service.py` | `refresh()` builds a draft. `verify()` checks it. `commit()` submits it after the planner approves. |
 | `backend/planner_app.py`, `backend/templates/`, `backend/static/` | Flask routes, sign-in and access checks. |
 | `frontend/app/` | Nuxt planner screens. |

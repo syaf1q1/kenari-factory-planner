@@ -171,6 +171,36 @@ class PlannerTests(unittest.TestCase):
         self.assertTrue(parsed["review"])
         self.assertEqual(inbox.trace[0]["input_tokens"], 25)
 
+    def test_inbox_runs_as_a_langgraph_graph(self):
+        nodes = set(Inbox(use_model=False).graph.get_graph().nodes)
+        self.assertTrue({"screen", "rules", "model", "cross_check"} <= nodes)
+
+    def test_model_and_rules_agree_through_langchain(self):
+        message = {"id": "M0001", "day": 1, "text": "S2 reflow oven fault. Line stopped today. Back tomorrow."}
+        sent = []
+
+        def fake_model(payload):
+            sent.append(payload)
+            items = {"facts": [{"id": "M0001", "evidence": "S2 reflow oven fault",
+                                "fact": {"kind": "breakdown", "station": "S2", "start": 1,
+                                         "end": 1, "fraction": 0}}]}
+            return {"choices": [{"message": {"content": json.dumps(items)}}],
+                    "usage": {"prompt_tokens": 30, "completion_tokens": 20}}
+
+        inbox = Inbox(transport=fake_model)
+        parsed = inbox.extract([message], self.factory("/master"), 6)[0]
+        self.assertEqual(parsed["source"], "model + rules")
+        self.assertEqual(parsed["fact"]["station"], "S2")
+        self.assertFalse(parsed["review"])
+        # The LangChain prompt sends the system prompt first and the message data second.
+        self.assertEqual([m["role"] for m in sent[0]["messages"]], ["system", "user"])
+        self.assertIn("M0001", sent[0]["messages"][1]["content"])
+        self.assertEqual(inbox.trace[0]["status"], "ok")
+
+        # With the model switched off, the graph skips the model node and the rules still work.
+        offline = Inbox(use_model=False).extract([message], self.factory("/master"), 6)[0]
+        self.assertEqual(offline["source"], "rules")
+
 
 if __name__ == "__main__":
     unittest.main()

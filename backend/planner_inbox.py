@@ -1,12 +1,24 @@
-"""Turn inbox text into facts. The model never receives access to simulator tools."""
+"""Turn inbox text into facts. The model never receives access to simulator tools.
+
+The flow runs as a LangGraph graph (planner_graph.py), and the model is called through LangChain:
+ChatOpenAI for OpenAI or other hosted providers, and a small LangChain chat model around a plain
+HTTP call for local Ollama and for tests.
+"""
 
 import json
 import os
 import re
 import time
 from pathlib import Path
+from typing import Any, Callable
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
+
+import openai
+from langchain_core.language_models.chat_models import BaseChatModel
+from langchain_core.messages import AIMessage, BaseMessage
+from langchain_core.outputs import ChatGeneration, ChatResult
+from langchain_core.prompts import ChatPromptTemplate
 
 BACKEND = Path(__file__).resolve().parent
 ROOT = BACKEND.parent  # project folder: .env lives here
@@ -132,68 +144,88 @@ def validate_fact(fact, message, master):
     return fact
 
 
+class PayloadChatModel(BaseChatModel):
+    """LangChain chat model that sends an OpenAI-style payload through a plain function.
+
+    Used for local Ollama (its native API can skip reasoning output) and for tests, which pass a
+    fake `send` so no network call is made.
+    """
+
+    send: Callable[[dict], dict]
+    model_name: str
+
+    @property
+    def _llm_type(self) -> str:
+        return "kenari-payload"
+
+    def _generate(self, messages: list[BaseMessage], stop=None, run_manager=None, **kwargs: Any) -> ChatResult:
+        roles = {"system": "system", "human": "user", "ai": "assistant"}
+        payload = {"model": self.model_name, "max_tokens": kwargs.get("max_tokens", 1000),
+                   "response_format": kwargs.get("response_format", {"type": "json_object"}),
+                   "messages": [{"role": roles.get(m.type, "user"), "content": m.content} for m in messages]}
+        response = self.send(payload)
+        usage = response.get("usage", {})
+        message = AIMessage(content=response["choices"][0]["message"]["content"], usage_metadata={
+            "input_tokens": usage.get("prompt_tokens", 0), "output_tokens": usage.get("completion_tokens", 0),
+            "total_tokens": usage.get("prompt_tokens", 0) + usage.get("completion_tokens", 0)})
+        return ChatResult(generations=[ChatGeneration(message=message)])
+
+
+PROMPT = ChatPromptTemplate.from_messages([("system", "{system}"), ("human", "{data}")])
+
+
 class Inbox:
     def __init__(self, use_model=True, transport=None):
+        from planner_graph import build_inbox_graph  # the graph module imports the rules from here
+
         self.key = os.getenv("LLM_API_KEY") or os.getenv("OPENAI_API_KEY", "")
         self.url = os.getenv("LLM_BASE_URL", "https://api.openai.com/v1").rstrip("/")
         self.model = os.getenv("LLM_MODEL", "gpt-4.1-mini")
         local = self.url.startswith(("http://127.0.0.1:", "http://localhost:"))
         self.enabled = use_model and bool(self.key or local or transport)
-        self.transport = transport or self.request
+        self.local_ollama = self.url in ("http://127.0.0.1:11434/v1", "http://localhost:11434/v1")
+        self.chat_model = self.make_chat_model(transport)
+        self.graph = build_inbox_graph(self)
         self.trace = []
         self.retry_after = 0
         self.attempts = 0
 
+    def make_chat_model(self, transport):
+        """Pick the LangChain chat model. Tests and local Ollama use PayloadChatModel."""
+        if transport or self.local_ollama:
+            return PayloadChatModel(send=transport or self.request, model_name=self.model)
+        if not self.enabled:
+            return None
+        from langchain_openai import ChatOpenAI
+
+        timeout = min(60, max(1, float(os.getenv("LLM_TIMEOUT_SECONDS", "8"))))
+        # One retry is handled in ask(), so the client itself does not retry.
+        return ChatOpenAI(model=self.model, api_key=self.key or "not-needed", base_url=self.url,
+                          timeout=timeout, max_retries=0)
+
+    def model_available(self):
+        return self.enabled and time.monotonic() >= self.retry_after and self.attempts < 100
+
     def request(self, payload):
+        """Plain HTTP call used by PayloadChatModel for local Ollama."""
         headers = {"Content-Type": "application/json"}
-        local_ollama = self.url in ("http://127.0.0.1:11434/v1", "http://localhost:11434/v1")
-        if local_ollama:
-            # Ollama's native call lets this short extraction skip reasoning output.
-            native = {"model": self.model, "messages": payload["messages"], "format": "json",
-                      "think": False, "stream": False,
-                      "options": {"num_predict": payload["max_tokens"], "temperature": 0}}
-            request = Request(self.url[:-3] + "/api/chat", json.dumps(native).encode(), headers)
-        else:
-            if self.key:
-                headers["Authorization"] = "Bearer " + self.key
-            if "api.openai.com" in self.url:
-                # Current OpenAI models reject max_tokens and expect max_completion_tokens.
-                payload = dict(payload)
-                payload["max_completion_tokens"] = payload.pop("max_tokens")
-            request = Request(self.url + "/chat/completions", json.dumps(payload).encode(), headers)
+        # Ollama's native call lets this short extraction skip reasoning output.
+        native = {"model": self.model, "messages": payload["messages"], "format": "json",
+                  "think": False, "stream": False,
+                  "options": {"num_predict": payload["max_tokens"], "temperature": 0}}
+        request = Request(self.url[:-3] + "/api/chat", json.dumps(native).encode(), headers)
         timeout = min(60, max(1, float(os.getenv("LLM_TIMEOUT_SECONDS", "8"))))
         with urlopen(request, timeout=timeout) as response:
             result = json.load(response)
-        if local_ollama:
-            return {"choices": [{"message": result["message"]}],
-                    "usage": {"prompt_tokens": result.get("prompt_eval_count", 0),
-                              "completion_tokens": result.get("eval_count", 0)}}
-        return result
+        return {"choices": [{"message": result["message"]}],
+                "usage": {"prompt_tokens": result.get("prompt_eval_count", 0),
+                          "completion_tokens": result.get("eval_count", 0)}}
 
     def extract(self, messages, master, last_day, use_model=True):
-        messages = [dict(message, last_day=last_day) for message in messages]
-        safe = [m for m in messages if len(m["text"]) <= 2000 and not INJECTION.search(m["text"])]
-        rules = {}
-        for message in safe:
-            rules[message["id"]] = validate_fact(rule_fact(message, master), message, master)
-        model_facts = {}
-        if use_model and safe and self.enabled and time.monotonic() >= self.retry_after and self.attempts < 100:
-            model_facts = self.ask(safe[:12], master)
-        results = []
-        for message in messages:
-            key = message["id"]
-            rule = rules.get(key)
-            candidate = model_facts.get(key)
-            fact = candidate if candidate and (rule is None or rule == candidate) else rule
-            # A new interpretation without rule corroboration is a proposal for human review.
-            proposed = candidate if candidate and rule != candidate else None
-            if proposed:
-                fact = rule
-            estimated = bool(re.search(r"about|roughly|maybe|thinks|estimate|expect|~", message["text"], re.I))
-            results.append({"message": message, "fact": fact, "proposed": proposed,
-                            "source": "model + rules" if fact and candidate == rule else "rules" if fact else "review",
-                            "review": fact is None or estimated or bool(candidate and candidate != rule)})
-        return results
+        """Run the LangGraph inbox graph: screen -> rules -> [model] -> cross_check."""
+        state = self.graph.invoke({"messages": [dict(m, last_day=last_day) for m in messages],
+                                   "master": master, "use_model": use_model})
+        return state["results"]
 
     def ask(self, messages, master):
         start = time.perf_counter()
@@ -208,18 +240,19 @@ class Inbox:
             "current_messages": messages,
         }
         system = (BACKEND / "planner_prompt.txt").read_text(encoding="utf-8")
-        payload = {"model": self.model, "max_tokens": min(1000, 100 + 140 * len(messages)),
-                   "response_format": {"type": "json_object"},
-                   "messages": [{"role": "system", "content": system},
-                                {"role": "user", "content": json.dumps(data, ensure_ascii=False)}]}
+        max_tokens = min(1000, 100 + 140 * len(messages))
+        # Current OpenAI models reject max_tokens and expect max_completion_tokens.
+        token_field = "max_completion_tokens" if "api.openai.com" in self.url and not isinstance(
+            self.chat_model, PayloadChatModel) else "max_tokens"
+        chain = PROMPT | self.chat_model.bind(response_format={"type": "json_object"}, **{token_field: max_tokens})
         attempts = 0
         for attempt in range(2):
             attempts += 1
             self.attempts += 1
             try:
-                response = self.transport(payload)
-                usage = response.get("usage", {})
-                items = json.loads(response["choices"][0]["message"]["content"])["facts"]
+                reply = chain.invoke({"system": system, "data": json.dumps(data, ensure_ascii=False)})
+                usage = reply.usage_metadata or {}
+                items = json.loads(reply.content)["facts"]
                 by_id = {m["id"]: m for m in messages}
                 for item in items:
                     mid = item.get("id")
@@ -230,12 +263,13 @@ class Inbox:
                             output[mid] = fact
                 status = "ok"
                 break
-            except HTTPError as error:
-                error_note = f"HTTP {error.code}"
-                if attempt == 0 and error.code in (429, 502, 503, 504):
+            except (HTTPError, openai.APIStatusError) as error:
+                code = getattr(error, "status_code", None) or getattr(error, "code", None)
+                error_note = f"HTTP {code}"
+                if attempt == 0 and code in (429, 502, 503, 504):
                     continue
                 break
-            except (OSError, ValueError, TypeError, KeyError, IndexError, AttributeError) as error:
+            except (OSError, ValueError, TypeError, KeyError, IndexError, AttributeError, openai.APIError) as error:
                 error_note = type(error).__name__
                 break
         if status == "fallback":
@@ -243,8 +277,8 @@ class Inbox:
         self.trace.append({"version": PROMPT_VERSION, "model": self.model,
                            "status": status + (f" ({error_note})" if status == "fallback" and error_note else ""),
                            "ids": [m["id"] for m in messages], "accepted_schema": len(output),
-                           "attempts": attempts, "input_tokens": usage.get("prompt_tokens", 0),
-                           "output_tokens": usage.get("completion_tokens", 0),
+                           "attempts": attempts, "input_tokens": usage.get("input_tokens", 0),
+                           "output_tokens": usage.get("output_tokens", 0),
                            "ms": round((time.perf_counter() - start) * 1000)})
         self.trace = self.trace[-250:]
         return output

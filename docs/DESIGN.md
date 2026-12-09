@@ -14,7 +14,8 @@
 | Component | File | Responsibility |
 | --- | --- | --- |
 | Simulator (given) | `simulator/app/server.py` | Factory state, events, plan execution and scoring on port 8090. |
-| Inbox reader | `backend/planner_inbox.py` | Rule parser for free-text messages, model adapter, fact validation, injection screening. |
+| Inbox graph (LangGraph) | `backend/planner_graph.py` | The message-reading workflow as a LangGraph `StateGraph`: screen → rules → model (optional) → cross-check. |
+| Inbox reader (LangChain) | `backend/planner_inbox.py` | Rule parser, fact validation, injection screening, and the model call through a LangChain prompt and chat model (`ChatOpenAI`, or a small payload model for local Ollama and tests). |
 | Optimiser | `backend/planner_rules.py` | Production schedule per routing, overtime choice, material demand forecast and replenishment. |
 | Planner service | `backend/planner_service.py` | Builds and caches the draft, compares before and after, dry-runs and validates, commits after approval. |
 | Dashboard | `frontend/app/`, `backend/planner_app.py`, `backend/templates/login.html` | Nuxt planning screens and Flask sign-in, access checks and approval routes. |
@@ -83,7 +84,7 @@ A production planner checks the open job queue and station list, then checks sho
 flowchart LR
     S["Factory simulator · port 8090"] -->|"Briefing, master, events, score"| P["Python planner · port 8091"]
     H["History CSVs"] -->|"Demand and supplier delay averages"| P
-    P -->|"Inbox batch"| M["Language model"]
+    P -->|"Inbox batch · LangGraph"| M["Language model · LangChain"]
     M -->|"Evidence and structured facts"| P
     P -->|"Draft, material projection, changes"| U["Planner dashboard"]
     U -->|"Review and approval"| P
@@ -100,11 +101,38 @@ flowchart LR
 
 ## AI harness and approvals
 
+### LangGraph workflow for inbox messages
+
+Each batch of new messages runs through one LangGraph graph (`backend/planner_graph.py`):
+
+```mermaid
+flowchart LR
+    A([new messages]) --> S["screen
+hold hostile or oversized text"]
+    S --> R["rules
+rule parser + validation"]
+    R -->|"model on and available"| M["model
+LangChain prompt → chat model"]
+    R -->|"model off or cooling down"| C
+    M --> C["cross_check
+agree → use fact; else review"]
+    C --> E([facts and review flags])
+```
+
+- **screen** keeps hostile or oversized messages away from the model; they go straight to review.
+- **rules** always runs, so the planner works offline and every model reading has something to be checked against.
+- **model** is a conditional node: LangGraph skips it when the model is switched off, has just failed (30-second cool-down) or there is nothing safe to read.
+- **cross_check** uses a fact automatically only when the model and the rules agree. A model-only reading becomes a proposal for the planner.
+
+The model call is a LangChain chain: a `ChatPromptTemplate` (system prompt + message data) piped into a chat model. Hosted providers use `ChatOpenAI`; local Ollama and the tests use a small `BaseChatModel` that sends the same payload through a plain function. Token counts come from LangChain's `usage_metadata`.
+
+LangGraph is used only for reading messages. Scheduling, purchasing, validation and submitting stay in plain Python because they must be exact, fast (milliseconds) and repeatable.
+
 The model reads inbox wording and returns typed facts with a quote. It receives the relevant master IDs and BOM context. The application checks types, IDs, ranges and evidence. Facts supported by the deterministic parser feed the draft automatically. Model-only proposals or disagreements require a planner to apply them. Explicit repair estimates can influence the draft and receive a review flag. The structured order book governs order quantities and due dates.
 
 The model is deliberately given **no tool calls**: it only returns structured JSON facts. All tools that change the factory (`/plan`, `/inject`, `/reset`) are called by Python code after validation and human approval, so a hostile message cannot make the model act.
 
-`backend/planner_prompt.txt` contains the versioned prompt (`factory-inbox-v1`); the version is logged with every call. The adapter calls the Ollama or OpenAI-compatible model endpoint and records model, prompt version, message IDs, status, latency, attempts and tokens. It retries once on selected temporary HTTP errors and pauses briefly after failure. Missing or rejected model output falls back to readable rules or an inbox review flag. The simulator provides the final execution check. A fresh briefing and another dry run are required just before approval is submitted.
+`backend/planner_prompt.txt` contains the versioned prompt (`factory-inbox-v1`); the version is logged with every call. The LangChain chat model calls the Ollama or OpenAI-compatible model endpoint and records model, prompt version, message IDs, status, latency, attempts and tokens. It retries once on selected temporary HTTP errors and pauses briefly after failure. Missing or rejected model output falls back to readable rules or an inbox review flag. The simulator provides the final execution check. A fresh briefing and another dry run are required just before approval is submitted.
 
 ## Security and load
 
