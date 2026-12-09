@@ -54,7 +54,7 @@ All three scenarios were re-run with the OpenAI API key and `LLM_MODEL=gpt-6-lun
 
 In Practice 2 one model candidate disagreed with the rules. It was not applied: it went to a planner review item, which is the intended guardrail. The slowest model-backed draft was 3.2 seconds, inside the eight-second target. A live dashboard check injected an S2 breakdown; the model call returned `ok` in 1.6 seconds (734 input, 141 output tokens).
 
-Price used: USD 0.10 per million input tokens and USD 0.50 per million output tokens (published gpt-6-luna rate, standard tier), converted at an assumed RM 4.20 per USD. Check OpenAI's pricing page before quoting.
+Price used: USD 0.10 per million input tokens and USD 0.50 per million output tokens, the Standard-tier gpt-6-luna rate on OpenAI's model page (checked 9 Dec 2026), converted at an assumed RM 4.20 per USD. Our prompts are under 1,000 tokens, far below the 272K-token threshold where a higher rate applies. Reasoning tokens are billed as output and are already included in the measured output counts. Batch or Flex processing would halve these costs; this planner uses Standard because it replans live.
 
 | Workload | Input tokens | Output tokens | Cost (USD) | Cost (RM) |
 | --- | ---: | ---: | ---: | ---: |
