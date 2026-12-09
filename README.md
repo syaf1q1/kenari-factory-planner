@@ -7,8 +7,7 @@ AI-assisted material supply and production planning for **Kenari Electronics** (
 - **The planner screens** show material needs, the job queue, station status and what changed, with before → after for every re-plan.
 - **Results**: total cost is 17% lower than the baseline client on Practice 1, 7% lower on Practice 2 and 32% lower on our own scenario. Every applied message fact was correct. See [docs/EVALUATION.md](docs/EVALUATION.md).
 
-**Demo video (4 min):** [docs/video/Kenari_Factory_Planner_demo.mp4]
-
+**Demo video (4 min)**, press play below (also saved as [docs/video/Kenari_Factory_Planner_demo.mp4](docs/video/Kenari_Factory_Planner_demo.mp4)):
 
 https://github.com/user-attachments/assets/02dde9f1-548f-4721-b882-2a664c4f0a61
 
