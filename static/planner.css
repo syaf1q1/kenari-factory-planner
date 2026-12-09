@@ -1,0 +1,94 @@
+:root {
+  color: #172b28;
+  background: #f3f6f4;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  --line: #dce5df;
+  --green: #0d614e;
+  --muted: #536864;
+  --amber: #795017;
+}
+* { box-sizing: border-box }
+body { margin: 0 }
+[hidden] { display: none !important }
+.masthead {
+  min-height: 76px; padding: 0 4%; background: #15352e; color: #fff;
+  display: flex; justify-content: space-between; align-items: center; gap: 18px;
+}
+.brand { display: flex; align-items: center; gap: 12px; font-weight: 700 }
+.brand small { display: block; color: #bcd7cc; font-size: 12px; font-weight: 400 }
+.mark { border-radius: 11px; background: #b5e8cb; color: #15352e; font-size: 23px; padding: 1px 12px }
+.connection { display: flex; flex-wrap: wrap; gap: 10px }
+.connection span:not(:empty) { border: 1px solid #62887b; border-radius: 20px; padding: 3px 10px; font-size: 12px }
+.connection { align-items: center }
+.sign-out { background: transparent; border-color: #62887b; padding: 3px 10px; font-size: 12px }
+.login { max-width: 430px; margin-top: clamp(35px, 10vh, 100px) }
+.login-panel { padding: 28px }
+.login-panel form { display: grid; gap: 8px; margin: 19px 0 }
+.login-panel label { font-weight: 650 }
+.login-panel input { width: 100%; border: 1px solid #9eaea5; border-radius: 7px; padding: 9px 12px; font: inherit }
+.login-panel button { margin-top: 8px }
+.login-error { color: #8b2c26 }
+main { width: min(1320px, 92%); margin: 31px auto 50px }
+.titlebar, .actions, .approval { display: flex; justify-content: space-between; align-items: center; gap: 14px }
+h1, h2, h3, p { margin: 0 }
+h1 { font-size: clamp(28px, 4vw, 40px); letter-spacing: -.045em; line-height: 1.15; margin: 3px 0 14px }
+h2 { font-size: 20px; letter-spacing: -.025em; margin-bottom: 10px }
+h3 { font-size: 15px }
+button, select, summary { font: inherit }
+button, .practice > summary { cursor: pointer; border-radius: 7px; padding: 9px 13px; border: 1px solid transparent; font-weight: 600 }
+button { background: var(--green); color: white }
+button:disabled { opacity: .52; cursor: default }
+button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #7bbb9d; outline-offset: 2px }
+.secondary, .practice > summary { background: #fff; border-color: var(--line); color: #193b32 }
+.practice { position: relative }
+.practice-menu {
+  position: absolute; right: 0; z-index: 2; width: 235px; padding: 15px;
+  display: grid; gap: 7px; background: #fff; border: 1px solid var(--line);
+  border-radius: 8px; box-shadow: 0 9px 24px #15352e22;
+}
+select { padding: 7px; border: 1px solid #9eaea5; border-radius: 6px }
+#notice, .approval { border: 1px solid #e4cc9c; background: #fff8e8; padding: 10px 15px; border-radius: 8px; margin-bottom: 13px }
+.approval ul { margin: 3px 0 0; padding-left: 19px }
+.metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 13px 0 22px }
+.metric, .station, .panel { border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 15px }
+.metric strong { display: block; font-size: 25px; font-variant-numeric: tabular-nums; letter-spacing: -.04em }
+.muted, .metric span, th { color: var(--muted) }
+nav { display: flex; overflow: auto; border-bottom: 1px solid #cbd8cf; gap: 5px; margin-bottom: 19px }
+.tab { color: var(--muted); background: transparent; border-radius: 0; border-bottom: 3px solid transparent; white-space: nowrap }
+.tab.current { border-bottom-color: var(--green); color: var(--green) }
+.station-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 19px }
+.station header { display: flex; gap: 9px; justify-content: space-between; align-items: flex-start }
+.station strong { color: var(--green) }
+.station p { margin: 6px 0 }
+.station details { margin-top: 8px }
+summary { cursor: pointer }
+.station ul, .panel ul { margin: 6px 0; padding-left: 20px }
+meter { width: 100%; height: 12px }
+meter::-webkit-meter-optimum-value { background: #3b9274 }
+.badge { display: inline-block; background: #e3f3e9; color: #145c48; border-radius: 14px; padding: 1px 8px; font-size: 12px; font-weight: 700; white-space: nowrap }
+.bad { background: #fbe6e2; color: #8b2c26 }
+.warn { background: #fff0d3; color: var(--amber) }
+.panel { margin-bottom: 12px }
+.table-wrap { overflow-x: auto }
+table { border-collapse: collapse; width: 100%; text-align: left }
+th, td { padding: 8px 11px; vertical-align: top; border-bottom: 1px solid var(--line) }
+th { font-size: 13px }
+td { font-variant-numeric: tabular-nums }
+tbody tr:last-child td { border-bottom: 0 }
+td:first-child { font-weight: 650 }
+.empty { color: var(--muted); padding: 12px 0 }
+.message { border-top: 1px solid var(--line); padding: 11px 0 }
+.message p { margin: 4px 0 }
+.message button { padding: 5px 9px; margin: 4px 4px 0 0 }
+.toolrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap }
+.toolrow select { max-width: 100% }
+@media (max-width: 900px) { .station-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+@media (max-width: 620px) {
+  .titlebar, .approval { align-items: flex-start; flex-direction: column }
+  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .station-grid { grid-template-columns: 1fr }
+  .practice-menu { right: auto; left: 0 }
+  .connection { justify-content: flex-end }
+}

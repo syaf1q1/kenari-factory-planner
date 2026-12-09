@@ -1,0 +1,31 @@
+{
+  "name": "custom_demo",
+  "days": 6,
+  "calendar": {},
+  "stock": {
+    "PCB-A": 300, "IC-MCU1": 0, "CAP-KIT": 400, "RES-KIT": 400, "SOLDER-PASTE": 5,
+    "PCB-G": 100, "RELAY-12V": 400, "SOLDER-BAR": 5, "ENCL-S": 100, "LABEL": 100, "CARTON-S": 100
+  },
+  "orders": [
+    {"id": "O0001", "product": "SA700", "qty": 180, "due": 3, "penalty": 500, "received_day": 1, "rush": true},
+    {"id": "O0002", "product": "RC500", "qty": 70, "due": 2, "penalty": 160, "received_day": 1}
+  ],
+  "pos": [
+    {"id": "PO0010", "supplier": "KLTRADE", "material": "IC-MCU1", "qty": 300, "arrival": 2}
+  ],
+  "events": [
+    {
+      "id": "E001", "type": "supplier_delay", "announce_day": 1, "supplier": "KLTRADE",
+      "arr_from": 2, "arr_to": 2, "delay_days": 3,
+      "message": {"text": "KL Trade: deliveries for Day 2 pushed 3 days. Maaf, truck broke down.", "from": "Purchasing", "channel": "WhatsApp"}
+    },
+    {
+      "id": "E002", "type": "breakdown", "announce_day": 2, "station": "S2", "loss": {"2": 480}, "est_days": 1,
+      "message": {"text": "S2 reflow oven fault. Line stopped today. Back tomorrow.", "from": "Maintenance", "channel": "Email"}
+    },
+    {
+      "id": "E003", "type": "quality_hold", "announce_day": 3, "material": "RELAY-12V", "qty": 30, "day": 3,
+      "message": {"text": "QA: 30 pcs of RELAY-12V quarantined from stock today.", "from": "QA", "channel": "Email"}
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="planner-token" content="{{ token }}">
+  <title>Kenari Factory Planner</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='planner.css') }}">
+  <script src="{{ url_for('static', filename='planner.js') }}" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand"><span class="mark" aria-hidden="true">K</span><div>Kenari Electronics<small>Factory planning</small></div></div>
+    <div class="connection">
+      <span id="connection">Connecting</span><span id="model"></span>
+      {% if sign_in %}
+      <form method="post" action="{{ url_for('logout') }}">
+        <input type="hidden" name="token" value="{{ token }}">
+        <button type="submit" class="sign-out">Sign out</button>
+      </form>
+      {% endif %}
+    </div>
+  </header>
+  <main>
+    <section class="titlebar">
+      <div><div id="scenario" class="muted">Factory simulator</div><h1 id="heading">Planning workspace</h1></div>
+      <div class="actions">
+        {% if practice %}
+        <details class="practice">
+          <summary>Practice controls</summary>
+          <div class="practice-menu">
+            <label for="practice">Scenario</label>
+            <select id="practice"><option value="practice1.json">Practice 1</option><option value="practice2.json">Practice 2</option><option value="custom_demo.json">Custom demo</option></select>
+            <button id="reset" class="secondary">Reset selected scenario</button>
+            <button id="delay" class="secondary">Inject supplier delay</button>
+            <button id="breakdown" class="secondary">Inject S2 breakdown</button>
+          </div>
+        </details>
+        {% endif %}
+        <button id="submit" disabled>Approve and submit</button>
+      </div>
+    </section>
+    <p id="notice" role="status" hidden></p>
+    <section id="approval" class="approval" hidden>
+      <div><strong>Planner review</strong><ul id="approval-items"></ul></div>
+      <label><input type="checkbox" id="consent"> I reviewed the flagged decisions</label>
+    </section>
+    <section id="metrics" class="metrics" aria-label="Factory metrics"></section>
+    <nav aria-label="Planning views">
+      <button class="tab current" data-view="production" aria-selected="true">Production</button>
+      <button class="tab" data-view="materials" aria-selected="false">Materials</button>
+      <button class="tab" data-view="changes" aria-selected="false">Changes &amp; inbox</button>
+      <button class="tab" data-view="results" aria-selected="false">Results</button>
+    </nav>
+    <section id="production" class="view"></section>
+    <section id="materials" class="view" hidden></section>
+    <section id="changes" class="view" hidden></section>
+    <section id="results" class="view" hidden></section>
+  </main>
+</body>
+</html>
