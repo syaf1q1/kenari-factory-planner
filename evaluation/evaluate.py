@@ -120,11 +120,27 @@ def planner_run(scenario, use_model=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", action="store_true", help="Use the configured model and incur API cost if applicable.")
-    parser.add_argument("--scenario", action="append", choices=["practice1.json", "practice2.json", "custom_demo.json"])
+    parser.add_argument("--scenario", action="append",
+                        help="File name under simulator/scenarios/ or a full path, such as an unseen scenario "
+                             "from the instructor. Repeat for several. Default: the three built-in scenarios.")
     args = parser.parse_args()
     load_env()
     if args.model and not Inbox().enabled:
         parser.error("Configure a provider key or local LLM_BASE_URL in .env before using --model.")
     scenarios = args.scenario or ["practice1.json", "practice2.json", "custom_demo.json"]
+    for name in scenarios:
+        # A full path replaces the scenarios folder when joined, so both forms work below.
+        if not (SIMULATOR / "scenarios" / name).is_file():
+            parser.error(f"Scenario file not found: {name}")
     summary = {name: {"baseline": baseline(name), "planner": planner_run(name, args.model)} for name in scenarios}
     print(json.dumps(summary, indent=2))
+    # A short summary on stderr, so it shows on screen even when the JSON above is saved to a file.
+    for name, result in summary.items():
+        base, plan = result["baseline"], result["planner"]
+        saving = (1 - plan["report"]["total_cost"] / base["total_cost"]) * 100 if base["total_cost"] else 0.0
+        print(f"\n{Path(name).name}: {plan['report']['day'] - 1} days run automatically\n"
+              f"  Baseline cost:  RM {base['total_cost']:,.2f}\n"
+              f"  Planner cost:   RM {plan['report']['total_cost']:,.2f}  ({saving:.1f}% lower)\n"
+              f"  On time:        {base['kpi']['on_time_pct']}% -> {plan['report']['kpi']['on_time_pct']}%\n"
+              f"  Message facts:  {plan['parse_correct']}/{plan['parse_total']} correct\n"
+              f"  Replan time:    median {plan['median_ms']} ms, max {plan['max_ms']} ms", file=sys.stderr)

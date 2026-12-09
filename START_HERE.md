@@ -116,6 +116,16 @@ python -B run_planner.py --scenario 'C:\path\to\instructor-scenario.json'
 
 If the instructor runs the simulator, set `FACTORY_URL` to its address and start the planner. The dashboard reads the public API. The solver does not open scenario JSON or use future events from it. Scenario JSON is read by the simulator and the test evaluator.
 
+### Run the whole unseen scenario automatically
+
+To run every day of the scenario without clicking **Approve and submit**, give the same file to the evaluator. It plans and submits each day by itself on a separate simulator copy, runs the baseline client on the same scenario, and ends with a short summary: days run, baseline and planner cost, on-time share, message facts and replan time.
+
+```powershell
+python -B evaluation/evaluate.py --model --scenario 'C:\path\to\instructor-scenario.json' > $null
+```
+
+`> $null` hides the full JSON so only the summary shows. Leave it out to see every detail. `--model` uses the language model (less than one sen per scenario); leave it out to run on rules only. Automatic runs approve every flagged decision, so use them to show the score, and use the dashboard to show a human reviewing and approving.
+
 ## Read the code in this order
 
 | File | What to look for |
