@@ -1,6 +1,11 @@
 # Kenari Factory Planner
 
-AI-assisted material supply and production planning for **Kenari Electronics** (fictional), built for Capstone 3.
+AI-assisted material supply and production planning for **Kenari Electronics** (fictional), built for Capstone 3. Every day, and whenever a new message or event arrives, the planner reads the factory briefing and the free-text inbox, re-plans production on the six stations and decides what materials to buy. It explains each change in plain words, and a human approves the plan before anything is sent to the factory.
+
+- **AI reads the messages** (breakdowns, supplier delays, engineering changes, quality holds) and turns them into checked facts. Rules check every fact, and hostile messages are held for review and never reach the model.
+- **Code makes the plan**: station-by-station scheduling, overtime only when it is cheaper than the late penalty, and purchasing from history-based forecasts and real supplier arrival dates.
+- **The planner screens** show material needs, the job queue, station status and what changed, with before → after for every re-plan.
+- **Results**: total cost is 17% lower than the baseline client on Practice 1, 7% lower on Practice 2 and 32% lower on our own scenario. Every applied message fact was correct. See [docs/EVALUATION.md](docs/EVALUATION.md).
 
 ## The problem
 
