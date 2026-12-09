@@ -2,14 +2,26 @@
 
 ## Start on Windows
 
+The project uses its own Python environment, a `.venv` folder inside the project (Python 3.12). It keeps this project's packages (Flask, LangGraph, LangChain) apart from other projects. `.venv` is not committed to GitHub, so create it once on each computer.
+
 Run these commands in PowerShell from the project folder.
 
+**First time only:** create the environment and install the packages.
+
 ```powershell
-python -m pip install -r requirements.txt
-python -B run_planner.py
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-After installing Flask, you can double-click **Start Planner.cmd** for future runs. The launcher starts the simulator on port 8090 and opens the planner at **http://127.0.0.1:8091**. Keep its window open. Press **Ctrl+C** to stop both servers started by the launcher. If your instructor already has a simulator running on port 8090, the launcher uses it.
+**Every time:** start the planner.
+
+```powershell
+.\.venv\Scripts\python.exe -B run_planner.py
+```
+
+You can also activate the environment once per PowerShell window with `.\.venv\Scripts\Activate.ps1`. The prompt then starts with `(.venv)`, and plain `python` uses the project environment, so every `python ...` command in this guide works as written. If Windows blocks the activation script, keep using `.\.venv\Scripts\python.exe` instead of `python`.
+
+After the first setup, you can double-click **Start Planner.cmd** for future runs. It uses `.venv` automatically. The launcher starts the simulator on port 8090 and opens the planner at **http://127.0.0.1:8091**. Keep its window open. Press **Ctrl+C** to stop both servers started by the launcher. If your instructor already has a simulator running on port 8090, the launcher uses it.
 
 ## Sign in
 

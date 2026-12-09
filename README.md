@@ -59,10 +59,15 @@ Compared with the baseline client supplied with the simulator ([full report](doc
 
 ## Quick start (Windows)
 
+The project runs in its own Python 3.12 environment (`.venv`). Create it once, then start the planner:
+
 ```powershell
-python -m pip install -r requirements.txt
-python -B run_planner.py
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -B run_planner.py
 ```
+
+Afterwards, double-click **Start Planner.cmd**; it uses `.venv` automatically.
 
 This starts the simulator on port 8090 and the planner at **http://127.0.0.1:8091**. Sign in with a password or an access token from `.env`. The full guide (AI setup, sign-in, building the Nuxt screens, the evaluation and the unseen-scenario run) is in [START_HERE.md](START_HERE.md).
 

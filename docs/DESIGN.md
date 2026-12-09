@@ -81,14 +81,36 @@ Captured in the six-day custom scenario using the deterministic inbox rules.
 A production planner checks the open job queue and station list, then checks shortages and supplier options before approving a draft. The materials view shows when stock falls below demand, which orders consume it, the original and expected dates of each receipt, and any suggested purchase. The changes view lists revised runs and receipts alongside the original message. The results view provides the simulator score and model call trace.
 
 ```mermaid
-flowchart LR
-    S["Factory simulator · port 8090"] -->|"Briefing, master, events, score"| P["Python planner · port 8091"]
-    H["History CSVs"] -->|"Demand and supplier delay averages"| P
-    P -->|"Inbox batch · LangGraph"| M["Language model · LangChain"]
-    M -->|"Evidence and structured facts"| P
-    P -->|"Draft, material projection, changes"| U["Planner dashboard"]
-    U -->|"Review and approval"| P
-    P -->|"Dry run, then approved plan"| S
+flowchart TD
+    A["Planner/Admin · can approve"] --> L["Sign-in · password or access token"]
+    V["User · view-only"] --> L
+    Q[".env · credentials and model secrets"] --> F
+    L --> F
+    W["WhatsApp, email and alerts"] -->|"Scenario messages"| S["Factory simulator · port 8090"]
+    H["History CSVs"] -->|"Demand and supplier delays"| P
+
+    subgraph APP["Planner app · port 8091"]
+        F["Flask API · session and role checks"] <-->|"Requests and planner views"| U["Nuxt frontend · planner screens"]
+        subgraph G["LangGraph inbox workflow"]
+            X["Screen messages"] --> R["Rules and validation"] -->|"Model available"| M["AI · LangChain / gpt-6-luna"]
+            R -->|"Rules only"| C["Cross-check and flag"]
+            M -->|"Facts and evidence"| C
+        end
+        C -->|"Checked facts and review flags"| P["Python · production planning and purchasing"]
+        P -->|"Draft, projections and changes"| F
+        F -->|"Planner/Admin reviews and approves"| B["Human approval gate · flags require confirmation"]
+        B -->|"Explicit approval"| D["Python · revalidate draft and dry-run"]
+    end
+
+    S -->|"Inbox messages"| X
+    S -->|"Briefing, master data and events"| P
+    S -->|"Scores"| F
+    D -->|"Submit approved plan only"| S
+
+    classDef ai fill:#e9e3fa,stroke:#8b72ba,color:#241b35
+    classDef python fill:#dceeea,stroke:#568c80,color:#153831
+    class M ai
+    class F,X,R,C,P,D python
 ```
 
 ## Production and purchasing
@@ -107,16 +129,22 @@ Each batch of new messages runs through one LangGraph graph (`backend/planner_gr
 
 ```mermaid
 flowchart LR
-    A([new messages]) --> S["screen
-hold hostile or oversized text"]
-    S --> R["rules
-rule parser + validation"]
-    R -->|"model on and available"| M["model
-LangChain prompt → chat model"]
-    R -->|"model off or cooling down"| C
-    M --> C["cross_check
-agree → use fact; else review"]
-    C --> E([facts and review flags])
+    A["WhatsApp, email and alerts"] -->|"Via the simulator inbox"| S["Screen messages"]
+    S -->|"Screened inbox batch"| R["Rules and validation"]
+    R -->|"Safe messages, model available"| M["AI · LangChain / gpt-6-luna"]
+    R -->|"Skip model, use rule results"| C["Cross-check and flag for review"]
+    M -->|"Proposed facts and evidence"| C
+    C -->|"Confirmed facts"| E["Python · draft plan"]
+    C -->|"Flagged decisions"| H["Planner/Admin review"]
+    E --> G["Approval gate · flags require confirmation"]
+    H -->|"Review completed"| G
+    G -->|"Planner approves"| D["Python · revalidate and dry-run"]
+    D -->|"Approved plan only"| F["Factory simulator"]
+
+    classDef ai fill:#e9e3fa,stroke:#8b72ba,color:#241b35
+    classDef python fill:#dceeea,stroke:#568c80,color:#153831
+    class M ai
+    class S,R,C,E,D python
 ```
 
 - **screen** keeps hostile or oversized messages away from the model; they go straight to review.
