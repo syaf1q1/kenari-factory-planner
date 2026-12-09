@@ -1,5 +1,7 @@
 # Demo video: shot list (about 4 minutes)
 
+The finished video is [video/Kenari_Factory_Planner_demo.mp4](video/Kenari_Factory_Planner_demo.mp4) (4:04, English voice and captions, recorded on the Nuxt planner screens with Practice 1).
+
 The brief's minimum scope, in the order the video shows it:
 
 - understand the changes in free-text messages;

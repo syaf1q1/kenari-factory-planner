@@ -7,6 +7,8 @@ AI-assisted material supply and production planning for **Kenari Electronics** (
 - **The planner screens** show material needs, the job queue, station status and what changed, with before → after for every re-plan.
 - **Results**: total cost is 17% lower than the baseline client on Practice 1, 7% lower on Practice 2 and 32% lower on our own scenario. Every applied message fact was correct. See [docs/EVALUATION.md](docs/EVALUATION.md).
 
+**Demo video (4 min):** [docs/video/Kenari_Factory_Planner_demo.mp4](docs/video/Kenari_Factory_Planner_demo.mp4). It shows a station breakdown, a supplier delay and a hostile message on the planner screens, then the approval and the results.
+
 ## The problem
 
 Kenari Electronics builds electronic boards on six stations (SMT, reflow, manual insertion, wave solder, test, final assembly) from 35 materials bought from local and overseas suppliers. **A plan made on Monday is wrong by Tuesday:**
@@ -70,7 +72,7 @@ This starts the simulator on port 8090 and the planner at **http://127.0.0.1:809
 | `simulator/` | The instructor's simulator (`app/`), practice scenarios, 60-day history data, baseline client and Docker files |
 | `evaluation/` | `evaluate.py`: compares the planner with the baseline client on each scenario (cost, on-time share, parsing accuracy, replan time, tokens) |
 | `tests/` | Automated checks for sign-in, roles, tokens, prompt injection, stale drafts and replanning |
-| `docs/` | [Design](docs/DESIGN.md), [evaluation and cost estimate](docs/EVALUATION.md), [video script](docs/video_script.md), [assignment brief](docs/assignment_brief.md), screenshots |
+| `docs/` | [Design](docs/DESIGN.md), [evaluation and cost estimate](docs/EVALUATION.md), [demo video](docs/video/Kenari_Factory_Planner_demo.mp4) and its [script](docs/video_script.md), [assignment brief](docs/assignment_brief.md), screenshots |
 | `.env.example` | Settings to copy into `.env` (model, passwords, access tokens). `.env` itself is never committed. |
 
 ## Hand-in checklist
@@ -82,4 +84,5 @@ This starts the simulator on port 8090 and the planner at **http://127.0.0.1:809
 | Planner visibility screens (section 4b) | `frontend/`, screenshots in [docs/DESIGN.md](docs/DESIGN.md) |
 | Security, load and AI harness notes | [docs/DESIGN.md](docs/DESIGN.md) |
 | Evaluation report and cost estimate | [docs/EVALUATION.md](docs/EVALUATION.md) |
+| Demo video | [docs/video/Kenari_Factory_Planner_demo.mp4](docs/video/Kenari_Factory_Planner_demo.mp4) |
 | Live run on an unseen scenario | [START_HERE.md](START_HERE.md), "Run an unseen scenario" |
