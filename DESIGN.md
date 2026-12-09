@@ -55,6 +55,38 @@ Model-only facts are never applied automatically; the planner chooses **Apply mo
 
 The screens refresh automatically: the service listens to `/events/stream` and the browser polls the cached draft every two seconds.
 
+### Screenshots
+
+Captured on Practice 1, Day 1, after injecting an S2 breakdown and a KL Trade supplier delay, with `gpt-6-luna` reading the inbox.
+
+**Sign-in.** Only the `planner` account can open the dashboard.
+
+![Planner sign-in page](docs/screenshots/01-sign-in.jpg)
+
+**Production: station cards.** S2 is DOWN with its estimated return on Day 2; its work moves to tomorrow's draft. Each card shows minutes left today, overtime and the next days' capacity.
+
+![Station cards with S2 down](docs/screenshots/02-production-stations.jpg)
+
+**Production: order queue.** Orders by due date with the daily penalty, progress at each station, projected finished units and the reason an order is at risk (missing materials, S2 down).
+
+![Order queue with at-risk orders](docs/screenshots/03-order-queue.jpg)
+
+**Changes & inbox.** Before → after shows the bigger purchases and the later arrival days caused by the supplier delay. Each inbox message shows the fact extracted from it; "model + rules" means the model and the rule parser agreed.
+
+![Before and after list and inbox](docs/screenshots/04-changes-inbox.jpg)
+
+**Materials: requirements.** Stock, open orders with the expected date ("Day 9 (was 6)" after the delay), the first shortage day and the recommended buy.
+
+![Material requirements table](docs/screenshots/05-materials.jpg)
+
+**Materials: detail.** Day-by-day demand, receipts and balance for one material. The negative balance from Day 3 explains why IC-MCU1 is recommended for purchase.
+
+![Material detail for IC-MCU1](docs/screenshots/06-material-detail.jpg)
+
+**Results.** Cost breakdown and the model trace: prompt version, model, call status, tokens and time for each AI call.
+
+![Results and model trace](docs/screenshots/07-results-trace.jpg)
+
 ## User flow
 
 A production planner checks the open job queue and six station cards, then checks shortages and supplier options before approving a draft. The materials view shows when stock falls below demand, which orders consume it, the original and expected dates of each receipt, and any suggested purchase. The changes view lists revised runs and receipts alongside the original message. The results view provides the simulator score and model call trace.
