@@ -2,7 +2,7 @@
 
 ## How the runs were tested
 
-`python -B evaluate.py` runs the original baseline and our planner on fresh copies of each scenario using the simulator's Flask API handlers. Both sides see the same starting stock and announced events. The practice scores below use the offline message rules so the comparison is repeatable. The separate Granite run tests the real model. Before giving credit for an extracted fact, the evaluator checks its fields against the scenario's grading data. A live HTTP smoke test also verified Windows launcher startup, a new event changing the draft, explicit submission and the simulator advancing one day.
+`python -B evaluation/evaluate.py` runs the original baseline and our planner on fresh copies of each scenario using the simulator's Flask API handlers. Both sides see the same starting stock and announced events. The practice scores below use the offline message rules so the comparison is repeatable. The separate Granite run tests the real model. Before giving credit for an extracted fact, the evaluator checks its fields against the scenario's grading data. A live HTTP smoke test also verified Windows launcher startup, a new event changing the draft, explicit submission and the simulator advancing one day.
 
 ## Score and order outcomes
 
@@ -44,7 +44,7 @@ Local inference uses the existing machine and has no per-token fee. An illustrat
 
 ### Hosted model: gpt-6-luna (measured, 9 Dec 2026)
 
-All three scenarios were re-run with the OpenAI API key and `LLM_MODEL=gpt-6-luna` from `.env` (`python -B evaluate.py --model`). Simulator cost does not change because the rules and the model agreed on every applied fact.
+All three scenarios were re-run with the OpenAI API key and `LLM_MODEL=gpt-6-luna` from `.env` (`python -B evaluation/evaluate.py --model`). Simulator cost does not change because the rules and the model agreed on every applied fact.
 
 | Scenario | Model calls (ok) | Valid candidates | Agreed with rules | Applied facts correct | Unsupported facts applied | Input tokens | Output tokens | Median / max draft build |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |

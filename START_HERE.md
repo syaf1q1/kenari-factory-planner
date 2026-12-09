@@ -13,7 +13,52 @@ After installing Flask, you can double-click **Start Planner.cmd** for future ru
 
 ## Sign in
 
-Sign in with username **planner**. Use the startup password shown in the planner window. If you want to reuse the same password each time, set `PLANNER_PASSWORD` in `.env` and restart the planner. Use **Sign out** in the dashboard header when you finish.
+Choose an account on the sign-in screen. The planner window shows a generated password for each account that has no password configured. For reusable passwords, set the two entries below in `.env` and restart the planner.
+
+| Account | Username | Password setting | What it can do |
+| --- | --- | --- | --- |
+| User | `user` | `USER_PASSWORD` | View stations, orders, materials, changes, and results |
+| Planner/Admin | `planner` | `PLANNER_PASSWORD` | Review inbox messages, approve and submit plans, and use practice controls when enabled |
+
+Use **Sign out** in the sidebar to switch accounts.
+
+### Sign in with an access token (optional)
+
+An access token is a long secret code that signs in an account without its password. The token itself tells the planner which account it belongs to. It is switched off until you set it.
+
+1. Make a token for each account you want (run it twice for two different tokens):
+
+   ```powershell
+   python -c "import secrets; print(secrets.token_urlsafe(32))"
+   ```
+
+2. Put the values in `.env` as `PLANNER_ACCESS_TOKEN=` and `USER_ACCESS_TOKEN=`, then restart the planner. Tokens shorter than 32 characters stay off.
+3. On the sign-in screen, open **Sign in with an access token instead** and paste the token.
+
+Scripts can use the same token on `/api/` addresses without a cookie. For example, this reads the current plan:
+
+```powershell
+$token = (Get-Content .env | Where-Object { $_ -like 'PLANNER_ACCESS_TOKEN=*' }) -replace '^PLANNER_ACCESS_TOKEN=', ''
+Invoke-RestMethod http://127.0.0.1:8091/api/snapshot -Headers @{ Authorization = "Bearer $token" } | Select-Object draft_id
+```
+
+The `user` token can only read. Treat both tokens like passwords: keep them in `.env`, never in code or screenshots, and replace one if it leaks.
+
+## Open the Nuxt workspace
+
+After signing in, the Nuxt workspace opens at **http://127.0.0.1:8091/workspace/**. Select a station to view its shift, a material to expand its forecast, or an inbox message to see the original text and extracted facts.
+
+The workspace is built in this local folder. To build it after a fresh checkout or after editing the Vue files, use Node 22.13 or newer and run these commands from the project folder.
+
+```powershell
+cd frontend
+npm.cmd ci
+npm.cmd run build
+cd ..
+python -B run_planner.py
+```
+
+Flask serves the generated frontend, so you only launch the Python app for the demo. Read `frontend/app/app.vue` for the screen layout and API calls. The files under `frontend/app/components/` each handle one planner view.
 
 ## Test the replan
 
@@ -45,8 +90,8 @@ python -B run_planner.py --rules-only
 ## Run the evaluation
 
 ```powershell
-python -B -m unittest -v test_planner
-python -B evaluate.py
+python -B tests/test_planner.py -v
+python -B evaluation/evaluate.py
 ```
 
 These commands measure your local model on the six-day custom scenario.
@@ -55,7 +100,7 @@ These commands measure your local model on the six-day custom scenario.
 $env:LLM_BASE_URL = 'http://127.0.0.1:11434/v1'
 $env:LLM_MODEL = 'granite4.2:3b'
 $env:LLM_TIMEOUT_SECONDS = '45'
-python -B evaluate.py --model --scenario custom_demo.json
+python -B evaluation/evaluate.py --model --scenario custom_demo.json
 ```
 
 The evaluator runs separate simulator copies through the original HTTP route handlers in-process. It does not reset or advance the simulator you are using in your browser. `--model` makes real inference requests and could incur charges with a hosted provider.
@@ -75,10 +120,12 @@ If the instructor runs the simulator, set `FACTORY_URL` to its address and start
 
 | File | What to look for |
 | --- | --- |
-| `planner_rules.py` | `production()` walks each order through its route. `replenishment()` compares demand with stock and expected receipts. |
-| `planner_inbox.py` | `rule_fact()` is the offline parser. `Inbox.ask()` batches messages and checks model responses. |
-| `planner_service.py` | `refresh()` builds a draft. `verify()` checks it. `commit()` submits it after the planner approves. |
-| `planner_app.py`, `templates/`, `static/` | Flask routes and the dashboard. |
-| `app/`, `baseline_client.py`, `README.md` | Original simulator, baseline, and assignment brief. |
+| `backend/planner_rules.py` | `production()` walks each order through its route. `replenishment()` compares demand with stock and expected receipts. |
+| `backend/planner_inbox.py` | `rule_fact()` is the offline parser. `Inbox.ask()` batches messages and checks model responses. |
+| `backend/planner_service.py` | `refresh()` builds a draft. `verify()` checks it. `commit()` submits it after the planner approves. |
+| `backend/planner_app.py`, `backend/templates/`, `backend/static/` | Flask routes, sign-in and access checks. |
+| `frontend/app/` | Nuxt planner screens. |
+| `simulator/` | Instructor's simulator (`app/`), scenarios, history data, baseline client and Docker files. |
+| `docs/assignment_brief.md` | The original assignment brief. |
 
-Read [DESIGN.md](DESIGN.md) for the design and [EVALUATION.md](EVALUATION.md) for measured results and model costs.
+Read [docs/DESIGN.md](docs/DESIGN.md) for the design and [docs/EVALUATION.md](docs/EVALUATION.md) for measured results and model costs. [README.md](README.md) has the folder map.

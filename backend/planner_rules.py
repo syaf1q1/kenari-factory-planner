@@ -7,7 +7,7 @@ from collections import defaultdict
 from copy import deepcopy
 from pathlib import Path
 
-HISTORY = Path(__file__).resolve().parent / "history"
+HISTORY = Path(__file__).resolve().parent.parent / "simulator" / "history"
 
 
 def read_history():

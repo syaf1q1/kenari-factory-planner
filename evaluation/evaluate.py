@@ -11,18 +11,20 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
-from planner_inbox import Inbox, load_env
-from planner_service import Planner
+ROOT = Path(__file__).resolve().parent.parent
+SIMULATOR = ROOT / "simulator"
+sys.path.insert(0, str(ROOT / "backend"))
+sys.path.insert(0, str(SIMULATOR / "app"))
 
-BASE = Path(__file__).resolve().parent
-sys.path.insert(0, str(BASE / "app"))
+from planner_inbox import Inbox, load_env  # noqa: E402
+from planner_service import Planner  # noqa: E402
 import server  # The simulator uses its original Flask routes in these tests.
 
 
 class TestFactory:
     def __init__(self, scenario):
         with server.lock:
-            data = json.loads((BASE / "scenarios" / scenario).read_text(encoding="utf-8"))
+            data = json.loads((SIMULATOR / "scenarios" / scenario).read_text(encoding="utf-8"))
             server.state.update(sim=server.Sim(data), mode="manual",
                                 day_started=time.time(), paused=False, submitted=False)
             server.state.pop("pending", None)
@@ -45,7 +47,7 @@ def baseline(scenario):
 
     with patch("urllib.request.urlopen", local_request), patch.object(sys, "argv", ["baseline_client.py"]):
         with redirect_stdout(io.StringIO()):
-            runpy.run_path(str(BASE / "baseline_client.py"))
+            runpy.run_path(str(SIMULATOR / "baseline_client.py"))
     return factory("/report")
 
 
@@ -85,7 +87,7 @@ def planner_run(scenario, use_model=False):
         shortages += sum(m["shortage"] == snapshot["plan"]["day"] for m in snapshot["materials"])
         planner.commit(snapshot["draft_id"], True)
     known = {r["message"]["text"]: r["fact"] for r in planner.messages.values()}
-    catalog = json.loads((BASE / "scenarios" / scenario).read_text(encoding="utf-8"))
+    catalog = json.loads((SIMULATOR / "scenarios" / scenario).read_text(encoding="utf-8"))
     errors, correct, unsupported = [], 0, 0
     for event in catalog["events"]:
         if not event.get("message"):

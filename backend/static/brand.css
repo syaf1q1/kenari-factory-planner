@@ -1,0 +1,46 @@
+@import url("theme.css");
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.brand-mark, .masthead .mark {
+  position: relative;
+  flex: none;
+  width: 39px;
+  height: 39px;
+  border: 1px solid #a6c8b8;
+  border-radius: 10px;
+  background: linear-gradient(145deg, #f1f7ed, #dceee3 75%);
+  color: var(--accent);
+}
+.brand:hover .brand-mark { border-color: var(--accent) }
+
+.brand-mark::before, .masthead .mark::before,
+.brand-mark::after, .masthead .mark::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+.brand-mark::before, .masthead .mark::before {
+  background: currentColor;
+  clip-path: polygon(27% 23%, 34% 23%, 34% 45%, 60% 22%, 65% 28%, 41% 50%, 65% 72%, 60% 78%, 34% 55%, 34% 77%, 27% 77%);
+}
+.brand-mark::after, .masthead .mark::after {
+  background: radial-gradient(circle at 64% 24%, currentColor 2px, transparent 2.7px),
+              radial-gradient(circle at 64% 76%, currentColor 2px, transparent 2.7px);
+}
+
+.brand-wordmark { display: grid; gap: 3px; line-height: 1 }
+.brand-wordmark strong { font-size: 18px; font-weight: 700; letter-spacing: -.025em }
+.brand-wordmark > span {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}

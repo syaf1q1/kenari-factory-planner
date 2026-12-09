@@ -8,7 +8,8 @@ from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-ROOT = Path(__file__).resolve().parent
+BACKEND = Path(__file__).resolve().parent
+ROOT = BACKEND.parent  # project folder: .env lives here
 PROMPT_VERSION = "factory-inbox-v1"
 FIELDS = {
     "breakdown": ("station", "start", "end", "fraction"),
@@ -206,7 +207,7 @@ class Inbox:
             },
             "current_messages": messages,
         }
-        system = (ROOT / "planner_prompt.txt").read_text(encoding="utf-8")
+        system = (BACKEND / "planner_prompt.txt").read_text(encoding="utf-8")
         payload = {"model": self.model, "max_tokens": min(1000, 100 + 140 * len(messages)),
                    "response_format": {"type": "json_object"},
                    "messages": [{"role": "system", "content": system},

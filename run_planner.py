@@ -10,7 +10,8 @@ import webbrowser
 from urllib.error import HTTPError
 from urllib.request import urlopen
 
-from planner_inbox import ROOT, load_env
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "backend"))
+from planner_inbox import ROOT, load_env  # noqa: E402
 
 
 def reachable(url, allow_sign_in=False):
@@ -34,7 +35,7 @@ def detect_local_model():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--scenario", default="practice1.json", help="File name under scenarios/ or an absolute scenario path.")
+    parser.add_argument("--scenario", default="practice1.json", help="File name under simulator/scenarios/ or an absolute scenario path.")
     parser.add_argument("--local-ai", metavar="MODEL", help="Use this model from the running local Ollama server.")
     parser.add_argument("--rules-only", action="store_true", help="Run without a model for offline tests.")
     parser.add_argument("--no-browser", action="store_true")
@@ -62,20 +63,21 @@ def main():
         if not reachable(factory + "/briefing"):
             if factory != "http://127.0.0.1:8090":
                 raise RuntimeError(f"Could not reach the configured simulator at {factory}.")
-            scenario = ROOT / "scenarios" / args.scenario
+            scenario = ROOT / "simulator" / "scenarios" / args.scenario
             if not scenario.is_file():
                 raise RuntimeError(f"Scenario file not found: {scenario}")
             simulator_env = dict(environment, SCENARIO=str(scenario), MODE="manual",
                                  ALLOW_RESET=environment.get("PLANNER_PRACTICE", "1"))
-            for secret in ("LLM_API_KEY", "OPENAI_API_KEY", "PLANNER_PASSWORD"):
+            for secret in ("LLM_API_KEY", "OPENAI_API_KEY", "PLANNER_PASSWORD", "USER_PASSWORD",
+                           "PLANNER_ACCESS_TOKEN", "USER_ACCESS_TOKEN"):
                 simulator_env.pop(secret, None)
             # Bind this development simulator to the same local-only interface as the dashboard.
-            children.append(subprocess.Popen([sys.executable, "-B", "-m", "flask", "--app", "app/server.py",
+            children.append(subprocess.Popen([sys.executable, "-B", "-m", "flask", "--app", "simulator/app/server.py",
                                               "run", "--host", "127.0.0.1", "--port", "8090"],
                                              cwd=ROOT, env=simulator_env))
         if reachable(dashboard, allow_sign_in=True):
             raise RuntimeError(f"Port {environment.get('PLANNER_PORT', '8091')} already has a web server.")
-        app = subprocess.Popen([sys.executable, "-B", "planner_app.py"], cwd=ROOT, env=environment)
+        app = subprocess.Popen([sys.executable, "-B", "backend/planner_app.py"], cwd=ROOT, env=environment)
         children.append(app)
         for _ in range(25):
             if reachable(dashboard, allow_sign_in=True):

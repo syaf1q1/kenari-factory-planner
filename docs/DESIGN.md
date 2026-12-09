@@ -13,12 +13,12 @@
 
 | Component | File | Responsibility |
 | --- | --- | --- |
-| Simulator (given) | `app/server.py` | Factory state, events, plan execution and scoring on port 8090. |
-| Inbox reader | `planner_inbox.py` | Rule parser for free-text messages, model adapter, fact validation, injection screening. |
-| Optimiser | `planner_rules.py` | Production schedule per routing, overtime choice, material demand forecast and replenishment. |
-| Planner service | `planner_service.py` | Builds and caches the draft, compares before and after, dry-runs and validates, commits after approval. |
-| Dashboard | `planner_app.py`, `templates/`, `static/` | Local web screens, sign-in, write token, approval flow. |
-| Launcher and evaluation | `run_planner.py`, `evaluate.py`, `test_planner.py` | Start both servers, measure cost, parsing accuracy and replan time. |
+| Simulator (given) | `simulator/app/server.py` | Factory state, events, plan execution and scoring on port 8090. |
+| Inbox reader | `backend/planner_inbox.py` | Rule parser for free-text messages, model adapter, fact validation, injection screening. |
+| Optimiser | `backend/planner_rules.py` | Production schedule per routing, overtime choice, material demand forecast and replenishment. |
+| Planner service | `backend/planner_service.py` | Builds and caches the draft, compares before and after, dry-runs and validates, commits after approval. |
+| Dashboard | `frontend/app/`, `backend/planner_app.py`, `backend/templates/login.html` | Nuxt planning screens and Flask sign-in, access checks and approval routes. |
+| Launcher and evaluation | `run_planner.py`, `evaluation/evaluate.py`, `tests/test_planner.py` | Start both servers, measure cost, parsing accuracy and replan time. |
 
 ## AI versus code
 
@@ -27,7 +27,7 @@
 | Reading free-text messages (English and Malay, vague wording) | Language model, backed by a rule parser | Wording varies and is only in the inbox; a model generalises better, rules give an offline fallback and a cross-check. |
 | Turning facts into numbers (stations, days, fractions, IDs) | Code validation | IDs, ranges and day windows must be exact; the model's output is checked against `/master` and the quoted evidence. |
 | Production scheduling, overtime and purchasing | Code (deterministic heuristics) | Must respect capacity, routing, BOM, MOQ and lead times every time, run in milliseconds and give the same answer twice. A model would be slower, costlier and could break hard constraints. |
-| Demand forecast and supplier reliability | Code from `history/` | Simple averages are explainable and cheap; there is too little history to justify a learned model. |
+| Demand forecast and supplier reliability | Code from `simulator/history/` | Simple averages are explainable and cheap; there is too little history to justify a learned model. |
 | Explanations | Code templates from the plan diff | Explanations must match the submitted plan exactly, so they are generated from the data rather than written by a model. |
 | Final decision | Human planner | The planner approves expedites, overtime and uncertain message facts before the plan is submitted. |
 
@@ -46,7 +46,7 @@ Model-only facts are never applied automatically; the planner chooses **Apply mo
 | Screen | What the planner sees | Why the planner needs it |
 | --- | --- | --- |
 | Header metrics and review box | Day, cost so far, open and at-risk orders, shortages, items waiting for approval. | One glance tells the planner whether today needs attention before opening any tab. |
-| **Production**: station cards | Status badge (UP / DEGRADED / DOWN), estimated return day, minutes left today, capacity for the next days, overtime, today's runs and tomorrow's draft. | Shows machine running status and where capacity is lost, so the planner knows which orders the breakdown affects. |
+| **Production** station list and selected shift | Status, minutes left today, estimated return day, future capacity, overtime, today's runs and tomorrow's draft. | Shows where capacity is lost and which orders the breakdown affects. |
 | **Production**: order queue | Orders by due date with penalty per day, rush badge, units completed at each station, projected finished units and an at-risk reason. | The job queue: shows progress through stations and why an order will be late (station down, material short). |
 | **Materials**: requirements table | Stock, open POs with expected date (and original promised date when delayed), first shortage day and the recommended buy. | Purchasing decisions: real arrival dates after supplier delays and the shortage that drives each buy. |
 | **Materials**: material detail | Day-by-day required, receipts and balance before new buys, plus which orders use the material. | Explains the reason for each purchase and which orders it protects. |
@@ -57,39 +57,27 @@ The screens refresh automatically: the service listens to `/events/stream` and t
 
 ### Screenshots
 
-Captured on Practice 1, Day 1, after injecting an S2 breakdown and a KL Trade supplier delay, with `gpt-6-luna` reading the inbox.
+Captured in the six-day custom scenario using the deterministic inbox rules.
 
-**Sign-in.** Only the `planner` account can open the dashboard.
+**Sign-in.** Both accounts can open the dashboard. Only Planner/Admin can change the plan.
 
-![Planner sign-in page](docs/screenshots/01-sign-in.jpg)
+![Sign-in page with account selection](screenshots/nuxt-sign-in.jpg)
 
-**Production: station cards.** S2 is DOWN with its estimated return on Day 2; its work moves to tomorrow's draft. Each card shows minutes left today, overtime and the next days' capacity.
+**Production.** The station list sits beside the selected station's runs. The order queue is below.
 
-![Station cards with S2 down](docs/screenshots/02-production-stations.jpg)
+![Production station list and queue](screenshots/nuxt-production.jpg)
 
-**Production: order queue.** Orders by due date with the daily penalty, progress at each station, projected finished units and the reason an order is at risk (missing materials, S2 down).
+**Changes & inbox.** The original breakdown message and the extracted capacity estimate appear next to the impact table.
 
-![Order queue with at-risk orders](docs/screenshots/03-order-queue.jpg)
+![Changes and inbox after an S2 breakdown](screenshots/nuxt-changes.jpg)
 
-**Changes & inbox.** Before → after shows the bigger purchases and the later arrival days caused by the supplier delay. Each inbox message shows the fact extracted from it; "model + rules" means the model and the rule parser agreed.
+**Materials.** The delayed receipt and expandable inventory forecast for IC-MCU1 show when stock falls below demand.
 
-![Before and after list and inbox](docs/screenshots/04-changes-inbox.jpg)
-
-**Materials: requirements.** Stock, open orders with the expected date ("Day 9 (was 6)" after the delay), the first shortage day and the recommended buy.
-
-![Material requirements table](docs/screenshots/05-materials.jpg)
-
-**Materials: detail.** Day-by-day demand, receipts and balance for one material. The negative balance from Day 3 explains why IC-MCU1 is recommended for purchase.
-
-![Material detail for IC-MCU1](docs/screenshots/06-material-detail.jpg)
-
-**Results.** Cost breakdown and the model trace: prompt version, model, call status, tokens and time for each AI call.
-
-![Results and model trace](docs/screenshots/07-results-trace.jpg)
+![Material requirements and expanded IC-MCU1 forecast](screenshots/nuxt-materials.jpg)
 
 ## User flow
 
-A production planner checks the open job queue and six station cards, then checks shortages and supplier options before approving a draft. The materials view shows when stock falls below demand, which orders consume it, the original and expected dates of each receipt, and any suggested purchase. The changes view lists revised runs and receipts alongside the original message. The results view provides the simulator score and model call trace.
+A production planner checks the open job queue and station list, then checks shortages and supplier options before approving a draft. The materials view shows when stock falls below demand, which orders consume it, the original and expected dates of each receipt, and any suggested purchase. The changes view lists revised runs and receipts alongside the original message. The results view provides the simulator score and model call trace.
 
 ```mermaid
 flowchart LR
@@ -116,11 +104,12 @@ The model reads inbox wording and returns typed facts with a quote. It receives 
 
 The model is deliberately given **no tool calls**: it only returns structured JSON facts. All tools that change the factory (`/plan`, `/inject`, `/reset`) are called by Python code after validation and human approval, so a hostile message cannot make the model act.
 
-`planner_prompt.txt` contains the versioned prompt (`factory-inbox-v1`); the version is logged with every call. The adapter calls the Ollama or OpenAI-compatible model endpoint and records model, prompt version, message IDs, status, latency, attempts and tokens. It retries once on selected temporary HTTP errors and pauses briefly after failure. Missing or rejected model output falls back to readable rules or an inbox review flag. The simulator provides the final execution check. A fresh briefing and another dry run are required just before approval is submitted.
+`backend/planner_prompt.txt` contains the versioned prompt (`factory-inbox-v1`); the version is logged with every call. The adapter calls the Ollama or OpenAI-compatible model endpoint and records model, prompt version, message IDs, status, latency, attempts and tokens. It retries once on selected temporary HTTP errors and pauses briefly after failure. Missing or rejected model output falls back to readable rules or an inbox review flag. The simulator provides the final execution check. A fresh briefing and another dry run are required just before approval is submitted.
 
 ## Security and load
 
-- The launcher binds both services to loopback. The dashboard requires the `planner` account and uses a signed session cookie and a per-session token for write requests. Repeated failed sign-ins pause for one minute. Set `PLANNER_PASSWORD` in `.env` for a reusable password or use the generated startup password. Disable practice endpoints before an unseen run.
+- The launcher binds both services to loopback. The `user` account is view-only. The `planner` account can review messages, submit plans and use enabled practice controls. Flask checks the account role before processing writes. A signed session cookie and per-session token protect write requests. Repeated failed sign-ins pause for one minute. Set `USER_PASSWORD` and `PLANNER_PASSWORD` in `.env` or use the generated startup passwords. Disable practice endpoints before an unseen run.
+- Optional access tokens (`PLANNER_ACCESS_TOKEN`, `USER_ACCESS_TOKEN` in `.env`, at least 32 characters) sign in without a password. On the sign-in page the token starts a normal session. Scripts send `Authorization: Bearer <token>` on `/api/` addresses; these calls carry no cookie, so another website cannot replay them and no form token is needed. The token decides the account, so the `user` token stays read-only. Tokens are compared in constant time, share the one-minute lockout with passwords, are never shown back on screen, and are removed from the simulator's environment by the launcher.
 - Inbox text is untrusted. Common injection phrases are held for review, the model prompt treats messages as data, and model output cannot invoke simulator tools or submit plans. Dashboard text is escaped before rendering. A validated draft, current revision and explicit approval are required to commit.
 - All dashboard users share one cached draft. One server-side event listener and one refresh worker coalesce events, with a three-second polling fallback. One background model worker processes up to three queued or active batches. Rules supply the first draft while the model is working. The browser polls for a new draft every two seconds. The target is eight seconds from event receipt to a visible rules-based draft under normal local load.
 - Inbox facts and the trace live in memory for the session. Keep the planner running through a scenario. The local Flask server, single approval queue and shared planner account are sized for the capstone. A multi-user rollout would need persistent event storage and individual sign-in and access roles behind HTTPS.

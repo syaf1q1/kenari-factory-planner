@@ -1,0 +1,22 @@
+:root {
+  color-scheme: light;
+  color: var(--ink);
+  background: var(--canvas);
+  --canvas: #f5efe3;
+  --panel: #fffcf5;
+  --subtle: #f0e9db;
+  --line: #e0d5c3;
+  --input-line: #9d9484;
+  --ink: #252e2b;
+  --muted: #565f58;
+  --accent: #10645a;
+  --accent-ink: #ffffff;
+  --accent-soft: #e2efe9;
+  --green: #226343;
+  --green-soft: #e8f1e7;
+  --amber: #80500e;
+  --amber-soft: #fbefd5;
+  --amber-line: #dfc28c;
+  --red: #9b3238;
+  --red-soft: #f9e8e3;
+}

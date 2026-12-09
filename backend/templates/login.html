@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in · Kenari Factory Planner</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='login.css') }}">
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-wordmark"><strong>Kenari</strong><span>Electronics</span></span>
+    </div>
+  </header>
+  <main class="login">
+    <section class="panel login-panel">
+      <h1>Sign in</h1>
+      {% if error %}<p class="login-error" role="alert">{{ error }}</p>{% endif %}
+      <form method="post" action="{{ url_for('login') }}">
+        <input type="hidden" name="token" value="{{ token }}">
+        <label for="username">Account</label>
+        <select id="username" name="username" autocomplete="username">
+          <option value="planner" {% if username == 'planner' %}selected{% endif %}>Planner/Admin</option>
+          <option value="user" {% if username == 'user' %}selected{% endif %}>User (view-only)</option>
+        </select>
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" maxlength="256" required {% if method != 'token' %}autofocus{% endif %}>
+        <button type="submit">Sign in</button>
+      </form>
+      <p class="muted">Use the password for your account from the planner window or <code>.env</code>.</p>
+      {% if token_sign_in %}
+      <details class="token-sign-in" {% if method == 'token' %}open{% endif %}>
+        <summary>Sign in with an access token instead</summary>
+        <form method="post" action="{{ url_for('login') }}">
+          <input type="hidden" name="token" value="{{ token }}">
+          <label for="access_token">Access token</label>
+          <input id="access_token" name="access_token" type="password" autocomplete="off" spellcheck="false"
+                 maxlength="256" required {% if method == 'token' %}autofocus{% endif %}>
+          <button type="submit">Sign in with token</button>
+        </form>
+        <p class="muted">The token chooses the account. It is the <code>PLANNER_ACCESS_TOKEN</code> or <code>USER_ACCESS_TOKEN</code> value in <code>.env</code>.</p>
+      </details>
+      {% endif %}
+    </section>
+  </main>
+</body>
+</html>

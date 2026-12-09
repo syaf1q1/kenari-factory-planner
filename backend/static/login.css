@@ -1,0 +1,27 @@
+@import url("brand.css");
+
+:root { font-family: "Segoe UI", system-ui, sans-serif; line-height: 1.5 }
+* { box-sizing: border-box }
+body { margin: 0 }
+.masthead { padding: 13px clamp(16px, 3vw, 36px); background: var(--panel); border-bottom: 1px solid var(--line) }
+/* Flask can keep the previous sign-in template cached for the current run. */
+.masthead .mark, .masthead .brand > div { font-size: 0 }
+.masthead .brand > div { display: grid; gap: 3px; line-height: 1 }
+.masthead .brand > div::before { content: "Kenari" / ""; font-size: 18px; font-weight: 700; letter-spacing: -.025em }
+.masthead .brand > div small { font-size: 0; display: block }
+.masthead .brand > div small::after { content: "Electronics" / ""; color: var(--muted); font-size: 10px; font-weight: 650; letter-spacing: .12em; text-transform: uppercase }
+.login { max-width: 430px; margin: clamp(30px, 10vh, 90px) auto; padding: 0 14px }
+.login-panel { padding: 28px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: 0 5px 18px #553b1b12 }
+h1, p { margin: 0 }
+h1 { font-size: 30px; letter-spacing: -.035em }
+.login-panel form { display: grid; gap: 8px; margin: 18px 0 }
+label { font-weight: 650 }
+input, select, button { width: 100%; padding: 9px 12px; border: 1px solid var(--input-line); border-radius: 7px; background: var(--panel); color: inherit; font: inherit }
+button { margin-top: 8px; border-color: var(--accent); background: var(--accent); color: var(--accent-ink); cursor: pointer; font-weight: 650 }
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+.muted { color: var(--muted); font-size: 14px }
+.login-error { color: var(--red); margin-top: 8px }
+.token-sign-in { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line) }
+.token-sign-in summary { color: var(--accent); cursor: pointer; font-weight: 650 }
+.token-sign-in summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+.token-sign-in form { margin-bottom: 8px }

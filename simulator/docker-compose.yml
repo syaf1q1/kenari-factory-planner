@@ -1,6 +1,8 @@
 services:
   factory:
-    build: .
+    build:
+      context: ..
+      dockerfile: simulator/Dockerfile
     ports:
       - "8090:8090"
     environment:
